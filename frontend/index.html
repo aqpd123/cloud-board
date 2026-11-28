@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클라우드 게시판</title>
+<style>
+body{font-family:sans-serif;max-width:720px;margin:30px auto;padding:0 12px}
+input,textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:8px}
+button{padding:6px 12px;margin-right:4px;cursor:pointer}
+.post{border:1px solid #ccc;border-radius:6px;padding:10px;margin:10px 0}
+.meta{color:#666;font-size:12px}
+.title{font-weight:bold;font-size:16px}
+</style>
+</head>
+<body>
+<h1>클라우드 게시판</h1>
+<form id="form">
+  <input id="author" placeholder="작성자 (비우면 익명)">
+  <input id="title" placeholder="제목" required>
+  <textarea id="content" rows="4" placeholder="내용" required></textarea>
+  <button type="submit" id="submitBtn">작성</button>
+  <button type="button" id="cancelBtn" style="display:none">수정 취소</button>
+</form>
+<div id="list"></div>
+<script>
+const API = "/api/posts";
+let editId = null;
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+async function load() {
+  const res = await fetch(API);
+  const posts = await res.json();
+  const list = document.getElementById("list");
+  list.innerHTML = posts.length ? "" : "<p>게시글이 없습니다.</p>";
+  posts.forEach(function (p) {
+    const div = document.createElement("div");
+    div.className = "post";
+    div.innerHTML = '<div class="title">' + esc(p.title) + '</div>'
+      + '<div class="meta">' + esc(p.author) + ' / ' + esc(p.created_at) + '</div>'
+      + '<p style="white-space:pre-wrap">' + esc(p.content) + '</p>';
+    const eb = document.createElement("button");
+    eb.textContent = "수정";
+    eb.onclick = function () { startEdit(p); };
+    const db = document.createElement("button");
+    db.textContent = "삭제";
+    db.onclick = function () { removePost(p.id); };
+    div.appendChild(eb);
+    div.appendChild(db);
+    list.appendChild(div);
+  });
+}
+
+function startEdit(p) {
+  editId = p.id;
+  document.getElementById("author").value = p.author;
+  document.getElementById("title").value = p.title;
+  document.getElementById("content").value = p.content;
+  document.getElementById("submitBtn").textContent = "수정 저장";
+  document.getElementById("cancelBtn").style.display = "inline";
+  window.scrollTo(0, 0);
+}
+
+function resetForm() {
+  editId = null;
+  document.getElementById("form").reset();
+  document.getElementById("submitBtn").textContent = "작성";
+  document.getElementById("cancelBtn").style.display = "none";
+}
+
+document.getElementById("cancelBtn").onclick = resetForm;
+
+document.getElementById("form").onsubmit = async function (e) {
+  e.preventDefault();
+  const body = JSON.stringify({
+    author: document.getElementById("author").value,
+    title: document.getElementById("title").value,
+    content: document.getElementById("content").value
+  });
+  const url = editId ? API + "/" + editId : API;
+  const res = await fetch(url, {
+    method: editId ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.error || "오류가 발생했습니다.");
+    return;
+  }
+  resetForm();
+  load();
+};
+
+async function removePost(id) {
+  if (!confirm("삭제할까요?")) return;
+  await fetch(API + "/" + id, { method: "DELETE" });
+  load();
+}
+
+load();
+</script>
+</body>
+</html>
