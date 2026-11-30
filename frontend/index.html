@@ -180,11 +180,10 @@ function render(targetId) {
     note.className = "note" + (p.id === targetId ? " target" : "");
     note.style.setProperty("--i", Math.min(i, 10));
     note.innerHTML =
-      '<p class="no">제' + p.id + '호</p>' +
       '<h3>' + esc(p.title) + '</h3>' +
       '<p class="text">' + esc(p.content) + '</p>' +
       '<footer><div class="who"><b>' + esc(p.author) + '</b>' +
-      '<time>' + esc(p.created_at) + '</time></div>' +
+      '</div>' +
       '<div class="acts"></div></footer>';
     const acts = note.querySelector(".acts");
     const eb = document.createElement("button");

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: aqpd123/board-frontend:0.3
+          image: aqpd123/board-frontend:0.4
           ports:
             - containerPort: 80
 ---
